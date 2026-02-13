@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kalbimi Yakala ❤️</title>
+
+<style>
+
+/* REALISTIC LEOPARD */
+body{
+margin:0;
+overflow:hidden;
+font-family:'Segoe UI',sans-serif;
+background:
+radial-gradient(circle at 30% 30%, #000 8%, transparent 9%),
+radial-gradient(circle at 70% 50%, #000 10%, transparent 11%),
+radial-gradient(circle at 50% 70%, #000 7%, transparent 8%),
+radial-gradient(circle at 80% 20%, #000 9%, transparent 10%),
+linear-gradient(45deg,#d09a2f,#a66b18);
+background-size:120px 120px;
+color:white;
+text-align:center;
+}
+
+/* INTRO */
+#intro{
+position:fixed;
+width:100%;
+height:100%;
+background:black;
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:40px;
+z-index:10;
+cursor:pointer;
+}
+
+/* UI */
+#ui{
+position:absolute;
+top:10px;
+width:100%;
+font-size:22px;
+font-weight:bold;
+text-shadow:0 0 10px black;
+}
+
+/* HEART SVG */
+.heart{
+position:absolute;
+width:50px;
+height:50px;
+cursor:pointer;
+filter:drop-shadow(0 0 12px #ff2d75);
+animation:float 2s ease-in-out infinite;
+}
+
+@keyframes float{
+0%,100%{transform:translateY(0)}
+50%{transform:translateY(-12px)}
+}
+
+/* PARTICLES */
+.particle{
+position:absolute;
+width:8px;
+height:8px;
+background:#ff2d75;
+border-radius:50%;
+}
+
+/* OVERLAY */
+#overlay{
+position:fixed;
+width:100%;
+height:100%;
+background:rgba(0,0,0,0.9);
+display:none;
+align-items:center;
+justify-content:center;
+flex-direction:column;
+}
+
+/* ENVELOPE */
+#envelope{
+width:340px;
+height:220px;
+background:#fff;
+border-radius:8px;
+position:relative;
+transform:scale(0);
+animation:pop 0.6s forwards;
+}
+
+#flap{
+position:absolute;
+width:100%;
+height:120px;
+background:#eee;
+clip-path:polygon(0 0,100% 0,50% 100%);
+transform-origin:top;
+animation:open 1s forwards 0.6s;
+}
+
+#letter{
+position:absolute;
+top:60px;
+padding:20px;
+color:#333;
+opacity:0;
+animation:fadeIn 1s forwards 1.5s;
+}
+
+@keyframes pop{to{transform:scale(1)}}
+@keyframes open{to{transform:rotateX(180deg)}}
+@keyframes fadeIn{to{opacity:1}}
+
+/* FINAL TEXT */
+#finalText{
+font-size:42px;
+text-shadow:0 0 20px #ff2d75;
+display:none;
+}
+
+/* RAIN */
+.rain{
+position:absolute;
+width:25px;
+height:25px;
+animation:rain 6s linear infinite;
+}
+
+@keyframes rain{
+to{transform:translateY(110vh)}
+}
+
+button{
+margin-top:20px;
+padding:12px 25px;
+background:#ff2d75;
+border:none;
+color:white;
+font-size:16px;
+border-radius:8px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="intro">❤️ Tıkla ve Başla ❤️</div>
+
+<div id="ui">
+Bölüm <span id="level">1</span> |
+<span id="score">0</span>/<span id="target">5</span>
+</div>
+
+<div id="overlay">
+<div id="envelope">
+<div id="flap"></div>
+<div id="letter">
+<p id="text"></p>
+<button onclick="nextLevel()">Devam</button>
+</div>
+</div>
+<div id="finalText">Bitti Bitti!!<br>TÜM KALBİMİ KAZANDIN :)</div>
+</div>
+
+<script>
+
+let level=1;
+let score=0;
+let target=5;
+let gameInterval;
+let rainStarted=false;
+
+const texts=[
+"18 Ocak… Kalbim hep seni buldu.Çünkü sen, her zaman dönmek istediğim yer oldun.",
+"4 Şubat… Gülüşünle hayatım güzelleşti. İyi ki doğdun.",
+"14 Şubat… Seninle sevmek huzur, seninle kalmak mutluluk.",
+"Ben bu yolu seninle yürümeyi seçiyorum.",
+"Seni çok seviyorum. Kalbim daima seninle."
+];
+
+/* HEART SVG */
+function createHeart(x,y,size=50){
+const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+svg.setAttribute("viewBox","0 0 32 29");
+svg.classList.add("heart");
+svg.style.left=x+"px";
+svg.style.top=y+"px";
+svg.style.width=size+"px";
+
+const path=document.createElementNS("http://www.w3.org/2000/svg","path");
+path.setAttribute("d","M23.6,0c-2.8,0-5.3,1.4-7.6,4.1C13.7,1.4,11.2,0,8.4,0C3.8,0,0,3.8,0,8.4c0,9.5,16,20.6,16,20.6s16-11.1,16-20.6C32,3.8,28.2,0,23.6,0z");
+path.setAttribute("fill","#ff2d75");
+svg.appendChild(path);
+return svg;
+}
+
+/* SPAWN */
+function spawnHeart(){
+const x=Math.random()*(window.innerWidth-60);
+const y=Math.random()*(window.innerHeight-100);
+const h=createHeart(x,y);
+
+h.onclick=(e)=>{
+explode(e.clientX,e.clientY);
+h.remove();
+score++;
+updateUI();
+if(score>=target) endLevel();
+};
+
+document.body.appendChild(h);
+setTimeout(()=>h.remove(),4000);
+}
+
+/* EXPLOSION */
+function explode(x,y){
+for(let i=0;i<14;i++){
+const p=document.createElement("div");
+p.className="particle";
+p.style.left=x+"px";
+p.style.top=y+"px";
+document.body.appendChild(p);
+
+let dx=(Math.random()-0.5)*200;
+let dy=(Math.random()-0.5)*200;
+p.animate([{transform:"translate(0,0)"},{transform:`translate(${dx}px,${dy}px)`}],{duration:700});
+setTimeout(()=>p.remove(),700);
+}
+}
+
+function startGame(){
+gameInterval=setInterval(spawnHeart,800);
+}
+
+function updateUI(){
+scoreEl.textContent=score;
+}
+
+function endLevel(){
+clearInterval(gameInterval);
+text.innerText=texts[level-1];
+overlay.style.display="flex";
+
+if(level===5 && !rainStarted){
+startRain();
+rainStarted=true;
+}
+}
+
+/* NEXT */
+function nextLevel(){
+if(level===5){
+showFinal();
+return;
+}
+
+overlay.style.display="none";
+level++;
+score=0;
+target+=5;
+levelEl.textContent=level;
+scoreEl.textContent=0;
+targetEl.textContent=target;
+startGame();
+}
+
+/* HEART RAIN */
+function startRain(){
+setInterval(()=>{
+const r=createHeart(Math.random()*window.innerWidth,-40,25);
+r.classList.add("rain");
+document.body.appendChild(r);
+},300);
+}
+
+/* FINAL */
+function showFinal(){
+document.getElementById("envelope").style.display="none";
+finalText.style.display="block";
+for(let i=0;i<50;i++){
+explode(window.innerWidth/2,window.innerHeight/2);
+}
+}
+
+/* INIT */
+const intro=document.getElementById("intro");
+const levelEl=document.getElementById("level");
+const scoreEl=document.getElementById("score");
+const targetEl=document.getElementById("target");
+const overlay=document.getElementById("overlay");
+const text=document.getElementById("text");
+const finalText=document.getElementById("finalText");
+
+intro.onclick=()=>{
+intro.style.display="none";
+startGame();
+};
+
+</script>
+</body>
+</html>
